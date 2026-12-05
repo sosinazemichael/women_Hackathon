@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.joblib
+*.db
+vault_files/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
