@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23078930'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23fcdd09'%3E%E1%8A%A8%3C/text%3E%3C/svg%3E">
+<title>ከለላሽ · SafeSpace</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Noto+Sans+Ethiopic:wght@400;600;800&family=Noto+Serif+Ethiopic:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{ink:'#0f2a1d',eg:'#078930',ey:'#fcdd09',er:'#da121a',paper:'#f7f8f3'}}}}</script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+<style>
+body{font-family:'Noto Sans Ethiopic',system-ui,sans-serif;background:#f7f8f3;color:#14231b}
+.disp{font-family:Fraunces,'Noto Serif Ethiopic',serif}
+.stripe{height:6px;background:linear-gradient(90deg,#078930 33.3%,#fcdd09 33.3% 66.6%,#da121a 66.6%)}
+/* mesob-style woven disc, drawn with a conic gradient and ring mask */
+.weave{aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#da121a 0 9deg,#fcdd09 9deg 18deg,#078930 18deg 27deg,#f7f8f3 27deg 36deg);
+-webkit-mask-image:radial-gradient(circle,#000 0 26%,transparent 26% 32%,#000 32% 56%,transparent 56% 62%,#000 62% 100%);
+mask-image:radial-gradient(circle,#000 0 26%,transparent 26% 32%,#000 32% 56%,transparent 56% 62%,#000 62% 100%)}
+.band{background:repeating-linear-gradient(135deg,#078930 0 10px,#fcdd09 10px 20px,#da121a 20px 30px);height:8px}
+.woven{position:absolute;top:0;bottom:0;width:18px;background:repeating-linear-gradient(0deg,#b8321f 0 4px,#f2b632 4px 8px,#2f7d3b 8px 12px,#e8872b 12px 16px,#f6e7c6 16px 18px)}
+:focus-visible{outline:3px solid #e8b800;outline-offset:2px}
+@media print{.noprint{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect}=React;
+const API="http://localhost:8000/api";
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+async function api(path,{method="GET",json,form,token}={}){
+  const h={};if(token)h.Authorization="Bearer "+token;if(json)h["Content-Type"]="application/json";
+  let r;try{r=await fetch(API+path,{method,headers:h,body:json?JSON.stringify(json):form})}catch(e){throw Object.assign(new Error("Cannot reach the server. Start the backend on port 8000."),{status:0})}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(typeof d.detail==="string"?d.detail:"Something went wrong. Try again."),{status:r.status});
+  return d;
+}
+
+let LANG=store.get("ss_lang")||"en";
+const AM={"Home": "መነሻ", "Stay safe": "ራስን መጠበቅ", "Check a message": "መልእክት ይፈትሹ", "Evidence vault": "የማስረጃ ማከማቻ", "Sign in": "ይግቡ", "Create account": "መለያ ይክፈቱ", "Sign out": "ይውጡ", "Quick exit ✕": "ፈጣን መውጫ ✕", "Stay safe online. Keep the proof. Know your worth.": "በመስመር ላይ ደህንነትዎን ይጠብቁ። ማስረጃዎን ያስቀምጡ። ዋጋዎን ይወቁ።", "Create a free account": "ነጻ መለያ ይክፈቱ", "How to stay safe": "እንዴት መጠበቅ ይቻላል", "Keep the proof": "ማስረጃዎን ያስቀምጡ", "Know your rights": "መብትዎን ይወቁ", "Paste a message and see whether it looks like a threat, stalking, sexual harassment, or bullying, with the exact words that triggered the result and clear next steps.": "መልእክት ይለጥፉ፤ ዛቻ፣ ክትትል፣ ወሲባዊ ትንኮሳ ወይም ማሸማቀቅ መሆኑን፣ ውጤቱን ያመጡ ቃላትንና ቀጣይ እርምጃዎችን ይመልከቱ።", "Save messages and screenshots in your private vault. Each is stamped with the time and a SHA-256 fingerprint, then press Verify any time to prove nothing was altered.": "መልእክቶችንና ስክሪንሾቶችን በግል ማከማቻዎ ያስቀምጡ። እያንዳንዳቸው በሰዓትና በSHA-256 ምልክት ይታተማሉ፤ ምንም እንዳልተቀየረ ለማረጋገጥ በማንኛውም ጊዜ «ትክክለኛነትን ያረጋግጡ» ይጫኑ።", "Read how to protect your accounts, why none of this is your fault, and which Ethiopian hotlines you can call for free.": "መለያዎችዎን እንዴት እንደሚጠብቁ፣ ይህ ሁሉ ጥፋትዎ እንዳልሆነና በነጻ የሚደውሉባቸውን የኢትዮጵያ የስልክ መስመሮች ያንብቡ።", "Staying safe, and knowing your worth": "ራስን መጠበቅና ዋጋዎን ማወቅ", "Violence against women is never acceptable, online or offline. This page explains how to recognise it, reduce your risk, and get help.": "በሴቶች ላይ የሚደርስ ጥቃት በመስመር ላይም ሆነ ከመስመር ውጭ ፈጽሞ ተቀባይነት የለውም። ይህ ገጽ እንዴት እንደሚለዩት፣ አደጋን እንደሚቀንሱና እርዳታ እንደሚያገኙ ያብራራል።", "If you are in danger right now": "አሁን አደጋ ላይ ከሆኑ", "Call for help. If you can, move to a safe place first.": "እርዳታ ይጠይቁ። ከቻሉ በመጀመሪያ ወደ ደህንነቱ የተጠበቀ ቦታ ይሂዱ።", "Got a message that worries you?": "የሚያሳስብዎ መልእክት ደርሶዎታል?", "Create your account": "መለያዎን ይክፈቱ", "Welcome back": "እንኳን ደህና መጡ", "Your name": "ስምዎ", "Email": "ኢሜይል", "Please wait…": "እባክዎ ይጠብቁ…", "A safe place for your proof.": "ለማስረጃዎ ደህንነቱ የተጠበቀ ቦታ።", "1. Check a message": "1. መልእክት ይፈትሹ", "Sender name or number": "የላኪው ስም ወይም ቁጥር", "Platform": "መድረክ", "Message text": "የመልእክቱ ጽሑፍ", "Paste the message here": "መልእክቱን እዚህ ይለጥፉ", "Check this message": "ይህን መልእክት ይፈትሹ", "Checking…": "በመፈተሽ ላይ…", "Looks like": "ይመስላል", "Words that triggered this result": "ውጤቱን ያመጡ ቃላት", "What you can do": "ማድረግ የሚችሉት", "2. Save to your vault": "2. በማከማቻዎ ያስቀምጡ", "Incident name": "የጉዳዩ ስም", "Save and timestamp": "ያስቀምጡና ሰዓት ይታተም", "Your result appears here. Nothing is saved unless you choose to save it.": "ውጤትዎ እዚህ ይታያል። እርስዎ ካልመረጡ በስተቀር ምንም አይቀመጥም።", "Your evidence vault": "የማስረጃ ማከማቻዎ", "Verify integrity": "ትክክለኛነትን ያረጋግጡ", "Print or save as PDF": "ያትሙ ወይም እንደ PDF ያስቀምጡ", "No evidence saved yet.": "እስካሁን ምንም ማስረጃ አልተቀመጠም።", "✓ Unchanged": "✓ አልተቀየረም", "Delete my account and all data": "መለያዬንና ሁሉንም መረጃዬን ይሰርዙ", "Yes, delete everything": "አዎ፣ ሁሉንም ይሰርዙ", "Cancel": "ይቅር", "This permanently removes your account and every saved record.": "ይህ መለያዎንና የተቀመጡ ማስረጃዎችን በቋሚነት ያስወግዳል።", "Spot the signs": "ምልክቶቹን ይለዩ", "Protect yourself online": "በመስመር ላይ ራስዎን ይጠብቁ", "Know your worth": "ዋጋዎን ይወቁ", "Online violence often starts small. These are signs to take seriously:": "በመስመር ላይ የሚደርስ ጥቃት ብዙ ጊዜ በትንሹ ይጀምራል። እነዚህን ምልክቶች በቁም ነገር ይያዙ፦", "Small steps that make you harder to target:": "ለጥቃት ተጋላጭነትዎን የሚቀንሱ ትናንሽ እርምጃዎች፦", "Abuse is a choice made by the person doing it. It says nothing true about you.": "ጥቃት የሚፈጽመው ሰው ምርጫ ነው። ስለ እርስዎ እውነተኛ ነገር አይናገርም።", "Messages keep coming after you said stop, or after you blocked the person.": "አቁም ካሉ በኋላ ወይም ሰውየውን ካገዱ በኋላም መልእክቶች ይቀጥላሉ።", "Someone threatens to share your private photos or details unless you do what they say.": "የሚሉትን ካላደረጉ የግል ፎቶዎን ወይም መረጃዎን እንደሚያወጡ ያስፈራራሉ።", "You are pressured to send intimate pictures, or receive explicit ones you did not ask for.": "የግል ምስሎችን እንዲልኩ ይገደዳሉ፤ ወይም ያልጠየቁትን አሳፋሪ ምስል ይደርስዎታል።", "They know where you have been, and mention places or people you never told them about.": "የት እንደነበሩ ያውቃሉ፤ ያልነገሯቸውን ቦታዎችና ሰዎች ይጠቅሳሉ።", "New fake accounts appear after each block, all pointing back to the same person.": "ባገዱ ቁጥር አዳዲስ ሐሰተኛ መለያዎች ይመጣሉ፤ ሁሉም ወደ አንድ ሰው ይመለሳሉ።", "Insults, shaming, or a group turning on you in comments or chats.": "በአስተያየት ወይም በውይይት መስመር ላይ ስድብ፣ ማሸማቀቅ ወይም የቡድን ዘመቻ ይደርስብዎታል።", "Turn on two-step verification for your email, Telegram, Facebook, and Instagram.": "ለኢሜይልዎ፣ ለቴሌግራምዎ፣ ለፌስቡክዎና ለኢንስታግራምዎ ባለሁለት ደረጃ ማረጋገጫ ያብሩ።", "Set profiles to private and switch off location tags on posts and photos.": "መገለጫዎችዎን የግል ያድርጉ፤ በልጥፎችና በፎቶዎች ላይ የአካባቢ ምልክትን ያጥፉ።", "Do not open links from people you do not know, even if they look friendly.": "ወዳጃዊ ቢመስሉም ከማያውቋቸው ሰዎች የሚመጡ ሊንኮችን አይክፈቱ።", "Screenshot first, then block. Use mute if you want to keep collecting proof safely.": "መጀመሪያ ስክሪንሾት ያንሱ፤ ከዚያ ያግዱ። ማስረጃ መሰብሰብ ከፈለጉ ድምጽ ማጥፋትን ይጠቀሙ።", "Never answer threats or blackmail. Replying often makes it worse.": "ለዛቻም ሆነ ለማስፈራሪያ ምላሽ አይስጡ። መመለስ ብዙ ጊዜ ነገሩን ያባብሳል።", "Check which apps can see your location, camera, and messages, and remove what you do not use.": "የትኞቹ መተግበሪያዎች አካባቢዎን፣ ካሜራዎንና መልእክቶችዎን ማየት እንደሚችሉ ይፈትሹ፤ የማይጠቀሙባቸውን ያስወግዱ።", "Tell one person you trust. You do not have to carry this alone.": "ለሚያምኑት አንድ ሰው ይንገሩ። ይህን ብቻዎን መሸከም የለብዎትም።", "It is not your fault, whatever you wore, posted, or said.": "የለበሱት፣ የለጠፉት ወይም የተናገሩት ምንም ቢሆን ጥፋቱ የእርስዎ አይደለም።", "You can say no, and you do not owe anyone a reply or an explanation.": "አይሆንም ማለት ይችላሉ፤ ለማንም ምላሽም ሆነ ማብራሪያ አይገባዎትም።", "Setting a boundary is not rude. It is how you look after yourself.": "ገደብ ማበጀት ንቀት አይደለም፤ ራስን የመንከባከብ መንገድ ነው።", "Asking for help is a sign of strength, and people want to support you.": "እርዳታ መጠየቅ የብርታት ምልክት ነው፤ ሰዎችም ሊደግፉዎት ይፈልጋሉ።", "Feeling afraid, angry, or numb is normal. Talking to a counsellor or a trusted elder can help.": "መፍራት፣ መቆጣት ወይም መደንዘዝ የተለመደ ነው። ከአማካሪ ወይም ከሚያምኑት ታላቅ ሰው ጋር መነጋገር ሊረዳ ይችላል።", "You deserve to use the internet, study, and work without fear.": "ኢንተርኔትን መጠቀም፣ መማርና መሥራት ያለ ፍርሃት የእርስዎ መብት ነው።", "Police emergency. In Addis Ababa press 2; outside the city press 1 for Federal Police.": "የፖሊስ አስቸኳይ ጥሪ። በአዲስ አበባ 2ን ይጫኑ፤ ከከተማ ውጭ ለፌዴራል ፖሊስ 1ን ይጫኑ።", "Ethiopian Women Lawyers Association: free legal advice hotline in Amharic, Afan Oromo and Tigrigna.": "የኢትዮጵያ ሴት የሕግ ባለሙያዎች ማኅበር፦ በአማርኛ፣ በኦሮምኛና በትግርኛ ነጻ የሕግ ምክር መስመር።", "Setaweet (Alegnta): free support line for survivors.": "ሴታዊት (አለኝታ)፦ ለተጎጂዎች ነጻ የድጋፍ መስመር።", "Threats & Intimidation": "ዛቻና ማስፈራራት", "Cyberstalking": "በመስመር ላይ ክትትል", "Sexual Harassment": "ወሲባዊ ትንኮሳ", "Cyberbullying": "በመስመር ላይ ማሸማቀቅ", "Safe": "ደህንነቱ የተጠበቀ", "Stay Safe Online": "በመስመር ላይ ደህንነትዎን ይጠብቁ", "Save Evidence Securely": "ማስረጃን በደህና ያስቀምጡ", "Get Support": "ድጋፍ ያግኙ", "Read more": "ተጨማሪ ያንብቡ", "Check any message for threats, stalking or harassment.": "መልእክትን ለዛቻ፣ ለክትትል ወይም ለትንኮሳ ይፈትሹ።", "Keep messages and screenshots safe with a time stamp and a tamper check.": "መልእክቶችንና ስክሪንሾቶችን በሰዓት ማህተምና በለውጥ ማረጋገጫ ያስቀምጡ።", "Find free hotlines and advice on staying safe.": "ነጻ የስልክ መስመሮችንና የደህንነት ምክሮችን ያግኙ።"};
+const tr=s=>(LANG==="am"&&AM[s])||s;
+const INFO=[
+ {t:"Spot the signs",bar:"border-er",lead:"Online violence often starts small. These are signs to take seriously:",items:[
+  "Messages keep coming after you said stop, or after you blocked the person.",
+  "Someone threatens to share your private photos or details unless you do what they say.",
+  "You are pressured to send intimate pictures, or receive explicit ones you did not ask for.",
+  "They know where you have been, and mention places or people you never told them about.",
+  "New fake accounts appear after each block, all pointing back to the same person.",
+  "Insults, shaming, or a group turning on you in comments or chats."]},
+ {t:"Protect yourself online",bar:"border-ey",lead:"Small steps that make you harder to target:",items:[
+  "Turn on two-step verification for your email, Telegram, Facebook, and Instagram.",
+  "Set profiles to private and switch off location tags on posts and photos.",
+  "Do not open links from people you do not know, even if they look friendly.",
+  "Screenshot first, then block. Use mute if you want to keep collecting proof safely.",
+  "Never answer threats or blackmail. Replying often makes it worse.",
+  "Check which apps can see your location, camera, and messages, and remove what you do not use.",
+  "Tell one person you trust. You do not have to carry this alone."]},
+ {t:"Know your worth",bar:"border-eg",lead:"Abuse is a choice made by the person doing it. It says nothing true about you.",items:[
+  "It is not your fault, whatever you wore, posted, or said.",
+  "You can say no, and you do not owe anyone a reply or an explanation.",
+  "Setting a boundary is not rude. It is how you look after yourself.",
+  "Asking for help is a sign of strength, and people want to support you.",
+  "Feeling afraid, angry, or numb is normal. Talking to a counsellor or a trusted elder can help.",
+  "You deserve to use the internet, study, and work without fear."]},
+];
+const HELP=[["991","Police emergency. In Addis Ababa press 2; outside the city press 1 for Federal Police."],["7711","Ethiopian Women Lawyers Association: free legal advice hotline in Amharic, Afan Oromo and Tigrigna."],["6388","Setaweet (Alegnta): free support line for survivors."]];
+
+function Weave({className=""}){return <div className={"weave "+className} aria-hidden="true"/>}
+
+function Nav({route,go,user,logout,flip}){
+  const L=[["/",tr("Home")],["/info",tr("Stay safe")],["/check",tr("Check a message")],["/vault",tr("Evidence vault")]];
+  return(<header className="noprint bg-ink text-white">
+    <div className="stripe"/>
+    <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <a href="#/" className="flex items-baseline gap-2"><span className="disp text-3xl font-black text-ey">ከለላሽ</span><span className="text-sm text-white/70">SafeSpace</span></a>
+      <nav className="flex flex-wrap gap-1 text-sm">{L.map(([p,n])=>
+        <a key={p} href={"#"+p} className={"px-3 py-1.5 rounded-md "+(route===p?"bg-white text-ink font-semibold":"hover:bg-white/10")}>{n}</a>)}</nav>
+      <div className="ml-auto flex items-center gap-2 text-sm">
+        {user?<><span className="text-white/70 hidden sm:inline">{user.name}</span><button onClick={logout} className="px-3 py-1.5 rounded-md border border-white/30 hover:bg-white/10">{tr("Sign out")}</button></>
+          :<><a href="#/login" className="px-3 py-1.5 rounded-md hover:bg-white/10">{tr("Sign in")}</a><a href="#/register" className="px-3 py-1.5 rounded-md bg-ey text-ink font-semibold">{tr("Create account")}</a></>}
+        <button onClick={flip} className="px-3 py-1.5 rounded-md border border-white/30 hover:bg-white/10">{LANG==="am"?"English":"አማርኛ"}</button>
+        <button onClick={()=>location.replace("https://www.google.com")} title="Leave now (or press Esc twice)" className="px-3 py-1.5 rounded-md bg-er font-semibold">{tr("Quick exit ✕")}</button>
+      </div>
+    </div><div className="band"/></header>);
+}
+
+function Welcome({go,token}){
+  const ICON={
+    lock:<><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 018 0v3" fill="none" stroke="currentColor" strokeWidth="2.4"/></>,
+    shield:<><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z" fill="currentColor"/><path d="M8 12l3 3 5-6" fill="none" stroke="#fcdd09" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></>,
+    chat:<><path d="M3 4h18a2 2 0 012 2v9a2 2 0 01-2 2h-9l-5 4v-4H3a2 2 0 01-2-2V6a2 2 0 012-2z" fill="currentColor"/><circle cx="7.5" cy="10.5" r="1.3" fill="#F28C28"/><circle cx="12" cy="10.5" r="1.3" fill="#F28C28"/><circle cx="16.5" cy="10.5" r="1.3" fill="#F28C28"/></>};
+  const CARDS=[
+    {t:"Stay Safe Online",d:"Check any message for threats, stalking or harassment.",to:"/check",ic:"lock",panel:"bg-ink text-ey"},
+    {t:"Save Evidence Securely",d:"Keep messages and screenshots safe with a time stamp and a tamper check.",to:"/vault",ic:"shield",panel:"bg-ey text-ink"},
+    {t:"Get Support",d:"Find free hotlines and advice on staying safe.",to:"/info",ic:"chat",panel:"bg-[#F28C28] text-ink"}];
+  return(<>
+  <section className="bg-ink text-white">
+    <div className="max-w-6xl mx-auto px-4 py-12 md:py-14 grid md:grid-cols-2 gap-10 items-center">
+      <div>
+        <p className="text-ey font-semibold mb-3">ከጥቃት ነጻ · Free from violence</p>
+        <h1 className="disp text-7xl md:text-8xl font-black leading-none">ከለላሽ</h1>
+        <p className="disp text-2xl md:text-3xl font-semibold mt-4 max-w-md">{tr("Stay safe online. Keep the proof. Know your worth.")}</p>
+        <p className="mt-4 text-white/80 max-w-md">የእርስዎ ዲጂታል ደህንነት። የእርስዎ ማስረጃ። የእርስዎ ቁጥጥር።</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <button onClick={()=>go(token?"/check":"/register")} className="px-6 py-3 rounded-lg bg-ey text-ink font-bold">{token?tr("Check a message"):tr("Create a free account")}</button>
+          {!token&&<button onClick={()=>go("/login")} className="px-6 py-3 rounded-lg border border-white/40 font-semibold">{tr("Sign in")}</button>}
+          <button onClick={()=>go("/info")} className="px-6 py-3 rounded-lg border border-white/40 font-semibold">{tr("How to stay safe")}</button>
+        </div>
+      </div>
+      <div className="flex justify-center md:justify-end"><img src="assets/hero_girl.png" alt="A young Ethiopian woman in a traditional dress holding a patterned umbrella" className="h-72 md:h-[440px] w-auto"/></div>
+    </div><div className="band"/>
+  </section>
+  <section className="relative bg-[#F8F1E1] py-12">
+    <i className="woven left-0" aria-hidden="true"/><i className="woven right-0" aria-hidden="true"/>
+    <div className="max-w-6xl mx-auto px-8 md:px-14 grid md:grid-cols-3 gap-6">
+      {CARDS.map(c=><div key={c.t} className="flex rounded-xl overflow-hidden shadow-md bg-white">
+        <div className={"w-24 shrink-0 grid place-items-center "+c.panel}><svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true">{ICON[c.ic]}</svg></div>
+        <div className="p-5 flex-1"><h2 className="text-lg font-bold leading-tight">{tr(c.t)}</h2><p className="mt-2 text-sm text-slate-700">{tr(c.d)}</p>
+          <a href={"#"+c.to} className="mt-4 inline-block px-4 py-1.5 rounded-lg border border-slate-400 text-sm font-semibold">{tr("Read more")}</a></div></div>)}
+    </div>
+  </section>
+  <section className="bg-white border-y border-slate-200"><div className="max-w-6xl mx-auto px-4 py-6 text-sm text-slate-700">
+    <b>Your privacy comes first.</b> Nothing is saved unless you choose to save it. Your vault is visible only to your account. If someone else uses your device, press <b>Quick exit</b> and clear your browser history.</div></section></>);
+}
+
+function Info({go}){
+  return(<div className="max-w-4xl mx-auto px-4 py-10">
+    <h1 className="disp text-4xl md:text-5xl font-black">{tr("Staying safe, and knowing your worth")}</h1>
+    <p className="mt-3 text-lg text-slate-700">{tr("Violence against women is never acceptable, online or offline. This page explains how to recognise it, reduce your risk, and get help.")}</p>
+    <div className="mt-8 border-2 border-er rounded-xl p-5 bg-white">
+      <h2 className="disp text-2xl font-extrabold text-er">{tr("If you are in danger right now")}</h2>
+      <p className="mt-1">{tr("Call for help. If you can, move to a safe place first.")}</p>
+      <ul className="mt-3 space-y-2">{HELP.map(([n,d])=><li key={n} className="flex gap-3 items-baseline"><a href={"tel:"+n} className="disp text-2xl font-black text-er shrink-0">{n}</a><span className="text-slate-700 text-sm">{tr(d)}</span></li>)}</ul>
+      <p className="mt-3 text-xs text-slate-500">Numbers can change. Confirm them locally. The Ethiopian Women Lawyers Association also lists +251 11 508 783, and AWSAD offers shelter and counselling on +251 116 672 290.</p>
+    </div>
+    {INFO.map(s=><section key={s.t} className={"mt-10 border-l-8 pl-5 "+s.bar}>
+      <h2 className="disp text-3xl font-extrabold">{tr(s.t)}</h2><p className="mt-1 text-slate-700">{tr(s.lead)}</p>
+      <ul className="mt-3 space-y-2 list-disc pl-5">{s.items.map(i=><li key={i}>{tr(i)}</li>)}</ul></section>)}
+    <div className="mt-10 bg-ink text-white rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+      <p className="disp text-xl font-semibold">{tr("Got a message that worries you?")}</p>
+      <button onClick={()=>go("/check")} className="px-5 py-2.5 rounded-lg bg-ey text-ink font-bold">{tr("Check a message")}</button></div>
+  </div>);
+}
+
+function Auth({mode,onAuth,go}){
+  const [f,setF]=useState({name:"",email:"",password:""});const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+  const reg=mode==="register";
+  const submit=async e=>{e.preventDefault();setErr("");setBusy(true);
+    try{onAuth(await api("/auth/"+mode,{method:"POST",json:f}))}catch(x){setErr(x.message)}finally{setBusy(false)}};
+  const inp="w-full border border-slate-300 rounded-lg px-3 py-2.5 bg-white focus:border-eg";
+  return(<div className="max-w-5xl mx-auto px-4 py-12 grid md:grid-cols-2 gap-10 items-center">
+    <div className="hidden md:flex flex-col items-center"><Weave className="w-64"/><p className="disp text-2xl font-semibold mt-6 text-center">{tr("A safe place for your proof.")}</p></div>
+    <form onSubmit={submit} className="bg-white border border-slate-200 rounded-2xl p-7 space-y-4">
+      <h1 className="disp text-3xl font-black">{reg?tr("Create your account"):tr("Welcome back")}</h1>
+      {reg&&<label className="block text-sm">{tr("Your name")}<input className={inp} value={f.name} onChange={e=>setF({...f,name:e.target.value})} autoComplete="name"/></label>}
+      <label className="block text-sm">{tr("Email")}<input type="email" className={inp} value={f.email} onChange={e=>setF({...f,email:e.target.value})} autoComplete="email"/></label>
+      <label className="block text-sm">Password{reg&&" (at least 8 characters)"}<input type="password" className={inp} value={f.password} onChange={e=>setF({...f,password:e.target.value})} autoComplete={reg?"new-password":"current-password"}/></label>
+      {err&&<p role="alert" className="text-sm text-er bg-red-50 border border-red-200 rounded-lg p-3">{err}</p>}
+      <button disabled={busy} className="w-full py-3 rounded-lg bg-eg text-white font-bold disabled:opacity-50">{busy?tr("Please wait…"):reg?tr("Create account"):tr("Sign in")}</button>
+      <p className="text-sm text-slate-600">{reg?"Already have an account? ":"New here? "}<a className="text-eg font-semibold underline" href={reg?"#/login":"#/register"}>{reg?tr("Sign in"):"Create an account"}</a></p>
+    </form></div>);
+}
+
+const riskCls=r=>r==="High"?"bg-red-100 text-red-800 border-red-300":r==="Medium"?"bg-amber-100 text-amber-800 border-amber-300":"bg-green-100 text-green-800 border-green-300";
+
+function Check({token,onExpire,onSaved}){
+  const [text,setText]=useState("");const [handle,setHandle]=useState("");const [platform,setPlatform]=useState("Telegram");
+  const [title,setTitle]=useState("");const [shot,setShot]=useState(null);
+  const [res,setRes]=useState(null);const [receipt,setReceipt]=useState(null);const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+  const fail=e=>e.status===401?onExpire():setErr(e.message);
+  const analyze=async e=>{e.preventDefault();setErr("");setReceipt(null);setBusy(true);
+    try{const d=await api("/analyze",{method:"POST",token,json:{text,perpetrator_handle:handle}});setRes(d);if(!title)setTitle(d.category+" on "+platform)}catch(x){fail(x)}finally{setBusy(false)}};
+  const save=async()=>{setErr("");const fd=new FormData();
+    fd.append("title",title||res.category+" incident");fd.append("perpetrator_handle",handle||"Unknown sender");fd.append("platform",platform);
+    fd.append("message_text",text);fd.append("ai_category",res.category);fd.append("ai_risk_level",res.risk_level);
+    fd.append("ai_explanation","Triggers: "+(res.flagged_phrases.join(", ")||"contextual pattern"));if(shot)fd.append("screenshot",shot);
+    try{setReceipt(await api("/vault/preserve",{method:"POST",token,form:fd}));onSaved&&onSaved()}catch(x){fail(x)}};
+  const inp="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white text-sm";
+  return(<div className="max-w-6xl mx-auto px-4 py-10 grid md:grid-cols-2 gap-6">
+    <form onSubmit={analyze} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+      <h1 className="disp text-2xl font-black">{tr("1. Check a message")}</h1>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-xs">{tr("Sender name or number")}<input className={inp} placeholder="@username" value={handle} onChange={e=>setHandle(e.target.value)}/></label>
+        <label className="text-xs">{tr("Platform")}<select className={inp} value={platform} onChange={e=>setPlatform(e.target.value)}>{["Telegram","Facebook","Instagram","WhatsApp","TikTok","X / Twitter","SMS","Email","LinkedIn"].map(p=><option key={p}>{p}</option>)}</select></label></div>
+      <label className="text-xs block">{tr("Message text")}<textarea required rows="6" className={inp} placeholder={tr("Paste the message here")} value={text} onChange={e=>setText(e.target.value)}/></label>
+      <button disabled={busy} className="w-full py-2.5 rounded-lg bg-eg text-white font-bold disabled:opacity-50">{busy?tr("Checking…"):tr("Check this message")}</button>
+      {err&&<p role="alert" className="text-sm text-er">{err}</p>}
+    </form>
+    <div className="bg-white border border-slate-200 rounded-2xl p-6">
+      {!res?<p className="text-slate-500 text-sm my-10 text-center">{tr("Your result appears here. Nothing is saved unless you choose to save it.")}</p>:
+      <div className="space-y-4">
+        <div className="flex items-start justify-between gap-3"><div><p className="text-xs text-slate-500">{tr("Looks like")}</p><h2 className="disp text-2xl font-black">{tr(res.category)}</h2></div>
+          <span className={"px-3 py-1 rounded-full text-xs font-bold border "+riskCls(res.risk_level)}>{res.risk_level} risk · {res.confidence}%</span></div>
+        {res.escalation_warning&&<p className="text-sm bg-amber-50 border border-amber-300 rounded-lg p-3">{res.escalation_warning}</p>}
+        {res.flagged_phrases.length>0&&<div><p className="text-xs text-slate-500 mb-1">{tr("Words that triggered this result")}</p><div className="flex flex-wrap gap-1.5">{res.flagged_phrases.map(p=><span key={p} className="px-2 py-0.5 rounded bg-red-50 border border-red-200 text-red-800 text-xs">“{p}”</span>)}</div></div>}
+        <div><p className="text-xs text-slate-500 mb-1">{tr("What you can do")}</p><ul className="list-disc pl-5 text-sm space-y-1">{res.safety_recommendations.map(r=><li key={r}>{r}</li>)}</ul>
+          {res.risk_level!=="Low"&&<p className="text-sm mt-2">Need to talk to someone? Call <b>7711</b> (free legal advice) or <b>991</b> (police). <a className="underline text-eg" href="#/info">More help</a></p>}</div>
+        <p className="text-xs text-slate-500">An automated assessment of harmful language. It does not decide intent or what the law says.</p>
+        <div className="border-t pt-4 space-y-3"><h3 className="disp text-lg font-extrabold">{tr("2. Save to your vault")}</h3>
+          <input className={inp} placeholder={tr("Incident name")} value={title} onChange={e=>setTitle(e.target.value)}/>
+          <label className="text-xs block">Screenshot (optional)<input type="file" accept="image/*" className="block text-xs mt-1" onChange={e=>setShot(e.target.files[0])}/></label>
+          <button onClick={save} className="w-full py-2.5 rounded-lg bg-ink text-white font-bold">{tr("Save and timestamp")}</button>
+          {receipt&&<div className="bg-green-50 border border-green-300 rounded-lg p-3 text-xs space-y-1"><p className="font-bold text-green-800">Saved to incident #{receipt.incident_id}</p>
+            <p className="font-mono break-all">Message SHA-256: {receipt.text_sha256}</p>
+            {receipt.screenshot_sha256&&<p className="font-mono break-all">Screenshot SHA-256: {receipt.screenshot_sha256}</p>}<p>UTC: {receipt.timestamp_utc}</p></div>}
+        </div></div>}
+    </div></div>);
+}
+
+function Thumb({token,id}){
+  const [src,setSrc]=useState(null);
+  useEffect(()=>{let u;fetch(API+"/vault/file/"+id,{headers:{Authorization:"Bearer "+token}}).then(r=>r.ok?r.blob():null).then(b=>{if(b){u=URL.createObjectURL(b);setSrc(u)}}).catch(()=>{});return()=>{u&&URL.revokeObjectURL(u)}},[id]);
+  return src?<a href={src} target="_blank" rel="noopener"><img src={src} alt="Saved screenshot" className="max-h-44 rounded border"/></a>:null;
+}
+
+function Vault({token,onExpire,onDelete,go}){
+  const [items,setItems]=useState(null);const [err,setErr]=useState("");const [ver,setVer]=useState({});const [ask,setAsk]=useState(false);
+  const wipe=async()=>{try{await api("/account",{method:"DELETE",token});onDelete()}catch(x){fail(x)}};
+  const fail=e=>e.status===401?onExpire():setErr(e.message);
+  useEffect(()=>{api("/incidents",{token}).then(setItems).catch(fail)},[]);
+  const verify=async id=>{setErr("");try{const d=await api("/vault/verify/"+id,{token});setVer(v=>({...v,[id]:d}))}catch(x){fail(x)}};
+  const badge=(inc,i)=>{const r=ver[inc.id];if(!r)return null;const st=(r.items.find(x=>x.id===i.id)||{}).status;
+    return st==="match"?<span className="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-300">{tr("✓ Unchanged")}</span>
+      :<span className="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-300">✗ {st==="missing"?"File missing":"Altered since capture"}</span>};
+  return(<div className="max-w-4xl mx-auto px-4 py-10 space-y-6">
+    <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="disp text-3xl font-black">{tr("Your evidence vault")}</h1><p className="text-sm text-slate-600">Only you can see this. Press Verify to re-check every record against its fingerprint.</p></div>
+      <button onClick={()=>window.print()} className="noprint px-4 py-2 rounded-lg bg-ink text-white text-sm font-semibold">{tr("Print or save as PDF")}</button></div>
+    {err&&<p role="alert" className="text-er text-sm">{err}</p>}
+    {items&&items.length===0&&<div className="bg-white border border-slate-200 rounded-2xl p-10 text-center"><p className="text-slate-600">{tr("No evidence saved yet.")}</p><button onClick={()=>go("/check")} className="mt-4 px-5 py-2.5 rounded-lg bg-eg text-white font-bold">{tr("Check a message")}</button></div>}
+    {items&&items.map(inc=>{const r=ver[inc.id];return <div key={inc.id} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+      <div className="border-b pb-3 flex flex-wrap items-start justify-between gap-3"><div><h2 className="disp text-xl font-extrabold">#{inc.id} {inc.title}</h2><p className="text-xs text-slate-600">Sender {inc.perpetrator_handle} · {inc.platform} · {inc.evidence_count} record(s)</p></div>
+        <button onClick={()=>verify(inc.id)} className="noprint px-4 py-2 rounded-lg bg-eg text-white text-sm font-bold">{tr("Verify integrity")}</button></div>
+      {r&&<p role="status" className={"text-sm rounded-lg p-3 border "+(r.all_ok?"bg-green-50 border-green-300 text-green-900":"bg-red-50 border-red-300 text-red-900 font-semibold")}>
+        {r.all_ok?"All "+r.items.length+" record(s) match their original fingerprints. Nothing has been changed.":"Warning: at least one record no longer matches its original fingerprint."} Checked {new Date(r.checked_at).toUTCString()}.</p>}
+      {inc.evidence_items.map(i=><div key={i.id} className="bg-paper border border-slate-200 rounded-lg p-3 text-sm space-y-1.5">
+        <div className="flex flex-wrap justify-between gap-2 text-xs"><b>{i.type} · {i.ai_category}</b><span className="flex items-center gap-2">{badge(inc,i)}<span className="text-slate-500">{new Date(i.captured_at+"Z").toUTCString()}</span></span></div>
+        {i.type==="screenshot"?<Thumb token={token} id={i.id}/>:<p className="bg-white border rounded p-2">“{i.content}”</p>}
+        <p className="font-mono text-[11px] text-eg break-all">SHA-256: {i.sha256_hash}</p></div>)}
+    </div>})}
+    <div className="noprint border-t pt-6 text-sm">{!ask?<button onClick={()=>setAsk(true)} className="text-er underline">{tr("Delete my account and all data")}</button>
+      :<div className="bg-red-50 border border-red-300 rounded-lg p-4 space-y-3"><p>{tr("This permanently removes your account and every saved record.")}</p>
+        <div className="flex gap-2"><button onClick={wipe} className="px-4 py-2 rounded-lg bg-er text-white font-bold">{tr("Yes, delete everything")}</button><button onClick={()=>setAsk(false)} className="px-4 py-2 rounded-lg border">{tr("Cancel")}</button></div></div>}</div>
+  </div>);
+}
+
+function App(){
+  const [route,setRoute]=useState(location.hash.slice(1)||"/");
+  const [token,setToken]=useState(store.get("ss_token"));
+  const [user,setUser]=useState(()=>{try{return JSON.parse(store.get("ss_user"))}catch(e){return null}});
+  useEffect(()=>{const f=()=>{setRoute(location.hash.slice(1)||"/");scrollTo(0,0)};addEventListener("hashchange",f);return()=>removeEventListener("hashchange",f)},[]);
+  const go=p=>{location.hash=p};
+  const [,setLang]=useState(LANG);
+  const flip=()=>{LANG=LANG==="am"?"en":"am";store.set("ss_lang",LANG);document.documentElement.lang=LANG;setLang(LANG)};
+  useEffect(()=>{let last=0;const k=e=>{if(e.key==="Escape"){const n=Date.now();if(n-last<800)location.replace("https://www.google.com");last=n}};addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[]);
+  const onAuth=d=>{store.set("ss_token",d.token);store.set("ss_user",JSON.stringify(d.user));setToken(d.token);setUser(d.user);go("/check")};
+  const logout=()=>{store.del("ss_token");store.del("ss_user");setToken(null);setUser(null);go("/")};
+  const needAuth=route==="/check"||route==="/vault";
+  useEffect(()=>{if(needAuth&&!token)go("/login")},[route,token]);
+  let page;
+  if(route==="/info")page=<Info go={go}/>;
+  else if(route==="/login"||route==="/register")page=<Auth key={route} mode={route.slice(1)} onAuth={onAuth} go={go}/>;
+  else if(route==="/check"&&token)page=<Check token={token} onExpire={logout}/>;
+  else if(route==="/vault"&&token)page=<Vault key={route} token={token} onExpire={logout} onDelete={logout} go={go}/>;
+  else page=<Welcome go={go} token={token}/>;
+  return(<><Nav route={route} go={go} user={user} logout={logout} flip={flip}/><main>{page}</main>
+    <footer className="noprint border-t border-slate-200 mt-10 py-6 text-center text-xs text-slate-500">ከለላሽ · SafeSpace. If you are in danger, call 991.</footer></>);
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
